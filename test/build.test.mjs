@@ -7,6 +7,7 @@ import { loadPrivateRepos, secretNames, PRIVATE_REPOS_PATH } from '../scripts/pr
 import { loadPosts } from '../src/posts.mjs';
 import { outputPath, feedOutputPath } from '../src/render/layout.mjs';
 import { LOCALES } from '../src/data.mjs';
+import { escapeHtml } from '../src/html.mjs';
 
 const OUT = 'dist-test';
 
@@ -128,9 +129,11 @@ test('a post page and its feed reach the output, in both locales', async (t) => 
   for (const locale of LOCALES) {
     const page = await readFile(`${OUT}/${outputPath(locale, 'blog', newest)}`, 'utf8');
     assert.match(page, new RegExp(`<html lang="${locale}">`));
-    assert.ok(page.includes(newest[locale].title), 'the post title is missing from its page');
+    // Titles are escaped on output, so an apostrophe arrives as &#39; and the raw string would never match.
+    const title = escapeHtml(newest[locale].title);
+    assert.ok(page.includes(title), 'the post title is missing from its page');
     const feed = await readFile(`${OUT}/${feedOutputPath(locale)}`, 'utf8');
     assert.match(feed, /<feed xmlns="http:\/\/www\.w3\.org\/2005\/Atom"/);
-    assert.ok(feed.includes(newest[locale].title), 'the post is missing from the feed');
+    assert.ok(feed.includes(title), 'the post is missing from the feed');
   }
 });
